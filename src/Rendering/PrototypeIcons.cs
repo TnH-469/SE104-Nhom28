@@ -1,0 +1,18 @@
+static class PrototypeIcons
+{
+    public static string Get(string key) => key switch
+    {
+        "home" => @"<svg class=""bt"" width=""18"" height=""18"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""1.7"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><path d=""M3 11l9-7 9 7""></path><path d=""M5 10v10h14V10""></path><path d=""M10 20v-6h4v6""></path></svg>",
+        "sell" => @"<svg class=""bt"" width=""18"" height=""18"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""1.7"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><path d=""M3 12V4h8l10 10-8 8z""></path><circle cx=""7.5"" cy=""8.5"" r=""1.5""></circle></svg>",
+        "buy" => @"<svg class=""bt"" width=""18"" height=""18"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""1.7"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><path d=""M3 4h2l2.5 11h11L21 7H6.2""></path><circle cx=""9"" cy=""19"" r=""1.5""></circle><circle cx=""17"" cy=""19"" r=""1.5""></circle></svg>",
+        "service" => @"<svg class=""bt"" width=""18"" height=""18"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""1.7"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><path d=""M14.5 6.5a4 4 0 0 0 5 5L12 19l-3 1 1-3 7.5-7.5""></path><path d=""M4 20l5-5""></path></svg>",
+        "products" => @"<svg class=""bt"" width=""18"" height=""18"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""1.7"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><circle cx=""11"" cy=""11"" r=""6""></circle><path d=""M20 20l-4.5-4.5""></path></svg>",
+        "stock" => @"<svg class=""bt"" width=""18"" height=""18"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""1.7"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><path d=""M4 20h16""></path><path d=""M7 16v-5""></path><path d=""M12 16V7""></path><path d=""M17 16v-8""></path></svg>",
+        "catalog" => @"<svg class=""bt"" width=""18"" height=""18"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""1.7"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><rect x=""4"" y=""4"" width=""7"" height=""7"" rx=""1.5""></rect><rect x=""13"" y=""4"" width=""7"" height=""7"" rx=""1.5""></rect><rect x=""4"" y=""13"" width=""7"" height=""7"" rx=""1.5""></rect><rect x=""13"" y=""13"" width=""7"" height=""7"" rx=""1.5""></rect></svg>",
+        "rules" => @"<svg class=""bt"" width=""18"" height=""18"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""1.7"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><path d=""M4 7h10M18 7h2M4 17h4M12 17h8""></path><circle cx=""16"" cy=""7"" r=""2""></circle><circle cx=""10"" cy=""17"" r=""2""></circle><path d=""M4 12h16""></path></svg>",
+        "accounts" => @"<svg class=""bt"" width=""18"" height=""18"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""1.7"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><circle cx=""12"" cy=""8"" r=""4""></circle><path d=""M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6""></path></svg>",
+        "roles" => @"<svg class=""bt"" width=""18"" height=""18"" viewBox=""0 0 24 24"" fill=""none"" stroke=""currentColor"" stroke-width=""1.7"" stroke-linecap=""round"" stroke-linejoin=""round"" aria-hidden=""true""><path d=""M12 3l8 3v6c0 4.5-3.5 8-8 9-4.5-1-8-4.5-8-9V6z""></path><path d=""M9 12l2 2 4-4""></path></svg>",
+        "services" => Get("products"),
+        _ => "",
+    };
+}

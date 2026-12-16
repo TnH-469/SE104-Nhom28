@@ -1,0 +1,37 @@
+/* Adapt the group's prototype styles to the live server-rendered forms. */
+.thanh-ben { overflow-y:auto; }
+.thanh-ben .muc { flex:none; }
+.nguoi-dung form { margin:0; }
+.logout { width:auto; padding:8px; border:0; border-left:1px solid #4a3c1c; background:transparent; cursor:pointer; font:inherit; }
+.noi-dung { max-width:none; }
+.page-heading { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+.noi-dung > h2 { margin-top:20px; }
+.noi-dung form > label { display:inline-block; vertical-align:top; margin:6px 10px 6px 0; min-width:170px; }
+.noi-dung form > label:has(input[type=checkbox]) { min-width:0; }
+.noi-dung input[type=checkbox] { display:inline-block; width:auto; margin-left:8px; }
+.noi-dung form > button { margin:6px 6px 6px 0; }
+.noi-dung form:not(.inline) { margin:12px 0; }
+.noi-dung form.inline { display:inline; }
+.noi-dung form.inline input[type=checkbox] { width:auto; }
+.noi-dung fieldset.the { padding:16px 18px; }
+.noi-dung fieldset.the legend { padding:0 6px; font-weight:600; color:var(--chu); }
+.noi-dung fieldset.the .hang > label { display:block; margin:0; }
+.preview { background:#fff7df; border-left:3px solid var(--vang); padding:10px; color:#513715; line-height:1.5; border-radius:4px; }
+[data-total-preview] { font-weight:700; }
+[data-voucher] > [data-total-preview] { background:#211b10; color:#f8e9b0; border:1px solid #d4af37; border-radius:12px; padding:14px; }
+.cards { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; }
+.card { display:block; background:white; border:1px solid var(--vien); border-radius:10px; padding:12px; text-decoration:none; }
+.the-tab { flex-wrap:wrap; }
+.the-thong-ke { display:flex; flex-direction:column; gap:6px; margin-bottom:18px; }
+.the-thong-ke .so-lon { color:var(--den); }
+.the-thong-ke .phu { margin:0; flex:1; }
+.the-thong-ke .lien-ket { margin-top:4px; font-size:13px; }
+.actions { white-space:nowrap; }
+.actions form { display:inline-block; margin:0; }
+.actions form > button { margin:3px; }
+.muted { color:var(--chu-phu); }
+.dn-phai form label { margin-top:14px; }
+.dn-phai form button { width:100%; margin-top:16px; }
+.dn-phai form .nhom-o button { width:auto; margin-top:4px; }
+@media (max-width:860px) { .thanh-ben { height:auto; flex-wrap:nowrap; overflow-x:auto; gap:4px; } .thanh-ben .muc { white-space:nowrap; } .nguoi-dung span:first-child { display:none; } .thanh-tren { gap:6px; } .thuong-hieu { min-width:0; } .thuong-hieu span { display:none; } .tieu-de { display:block; font-size:13px; letter-spacing:.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .logout { font-size:12px; } }
+@media print { .thanh-tren,.thanh-ben,.no-print { display:none !important; } .khung { display:block; } .noi-dung { padding:0; } }

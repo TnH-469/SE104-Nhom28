@@ -1,0 +1,18 @@
+# Môi trường cục bộ & bí mật
+.env
+.env.*
+
+# Sản phẩm build .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Python
+**/__pycache__/
+*.py[cod]
+
+# Hệ điều hành & trình soạn thảo
+.DS_Store
+Thumbs.db

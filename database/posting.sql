@@ -80,7 +80,7 @@ BEGIN
 END;
 GO
 CREATE PROCEDURE dbo.usp_DoiQuyDinh
- @ActorId int,@Loai varchar(20),@Ma int=NULL,@GiaTri decimal(20,2)
+ @ActorId int,@Loai varchar(20),@Ma int=NULL,@GiaTri decimal(20,2),@GiaTriCu decimal(20,2)=NULL
 AS
 BEGIN
  SET NOCOUNT ON; SET XACT_ABORT ON;
@@ -88,35 +88,47 @@ BEGIN
  IF @GiaTri IS NULL THROW 51003,N'Giá trị không được rỗng.',1;
  BEGIN TRY
   BEGIN TRANSACTION;
-  DECLARE @Rows int=0;
+  DECLARE @HienHanh decimal(20,2),@DonViMoi int;
   IF @Loai='LOI_NHUAN'
   BEGIN
    IF @GiaTri<0 OR @GiaTri>999.99 THROW 51003,N'Tỷ lệ lợi nhuận ngoài miền kỹ thuật.',1;
-   UPDATE dbo.LOAI_SAN_PHAM WITH(UPDLOCK,HOLDLOCK) SET ty_le_loi_nhuan=@GiaTri WHERE ma_loai=@Ma AND trang_thai=1;
-   SET @Rows=@@ROWCOUNT;
+   SELECT @HienHanh=ty_le_loi_nhuan FROM dbo.LOAI_SAN_PHAM WITH(UPDLOCK,HOLDLOCK) WHERE ma_loai=@Ma AND trang_thai=1;
   END
   ELSE IF @Loai='DON_VI'
   BEGIN
    IF @GiaTri<>FLOOR(@GiaTri) OR @GiaTri<1 OR @GiaTri>2147483647 THROW 51003,N'Mã đơn vị không hợp lệ.',1;
-   IF NOT EXISTS(SELECT 1 FROM dbo.DON_VI_TINH WITH(UPDLOCK,HOLDLOCK) WHERE ma_dvt=@GiaTri AND trang_thai=1)
-    THROW 51007,N'Đơn vị mới không hoạt động.',1;
-   UPDATE dbo.LOAI_SAN_PHAM WITH(UPDLOCK,HOLDLOCK) SET ma_dvt=CONVERT(int,@GiaTri) WHERE ma_loai=@Ma AND trang_thai=1;
-   SET @Rows=@@ROWCOUNT;
+   SELECT @DonViMoi=ma_dvt FROM dbo.DON_VI_TINH WITH(UPDLOCK,HOLDLOCK) WHERE ma_dvt=CONVERT(int,@GiaTri) AND trang_thai=1;
+   SELECT @HienHanh=ma_dvt FROM dbo.LOAI_SAN_PHAM WITH(UPDLOCK,HOLDLOCK) WHERE ma_loai=@Ma AND trang_thai=1;
   END
   ELSE IF @Loai='GIA_DV'
   BEGIN
    IF @GiaTri<0 OR @GiaTri<>FLOOR(@GiaTri) THROW 51003,N'Giá DV phải là số nguyên VNĐ không âm.',1;
-   UPDATE dbo.LOAI_DICH_VU WITH(UPDLOCK,HOLDLOCK) SET don_gia_dv=@GiaTri WHERE ma_loai_dv=@Ma AND trang_thai=1;
-   SET @Rows=@@ROWCOUNT;
+   SELECT @HienHanh=don_gia_dv FROM dbo.LOAI_DICH_VU WITH(UPDLOCK,HOLDLOCK) WHERE ma_loai_dv=@Ma AND trang_thai=1;
   END
   ELSE IF @Loai='TRA_TRUOC'
   BEGIN
    IF @GiaTri<0 OR @GiaTri>100 THROW 51003,N'Tỷ lệ trả trước phải từ 0 đến 100.',1;
-   UPDATE dbo.THAM_SO WITH(UPDLOCK,HOLDLOCK) SET gia_tri_so=@GiaTri WHERE ma_tham_so='TyLeTraTruocToiThieu';
-   SET @Rows=@@ROWCOUNT;
+   SELECT @HienHanh=gia_tri_so FROM dbo.THAM_SO WITH(UPDLOCK,HOLDLOCK) WHERE ma_tham_so='TyLeTraTruocToiThieu';
   END
   ELSE THROW 51003,N'Loại quy định không hợp lệ.',1;
-  IF @Rows<>1 THROW 51008,N'Không tìm thấy đối tượng hoạt động/cấu hình.',1;
+
+  IF @HienHanh IS NULL THROW 51008,N'Không tìm thấy đối tượng hoạt động/cấu hình.',1;
+  IF @GiaTriCu IS NOT NULL AND @HienHanh<>@GiaTriCu
+   THROW 51112,N'Quy định đã bị thay đổi bởi thao tác khác. Vui lòng tải lại trang trước khi lưu.',1;
+  IF @HienHanh=@GiaTri
+   THROW 51111,N'Giá trị mới trùng với giá trị hiện hành, không có thay đổi.',1;
+
+  IF @Loai='LOI_NHUAN'
+   UPDATE dbo.LOAI_SAN_PHAM SET ty_le_loi_nhuan=@GiaTri WHERE ma_loai=@Ma AND trang_thai=1;
+  ELSE IF @Loai='DON_VI'
+  BEGIN
+   IF @DonViMoi IS NULL THROW 51007,N'Đơn vị mới không hoạt động.',1;
+   UPDATE dbo.LOAI_SAN_PHAM SET ma_dvt=@DonViMoi WHERE ma_loai=@Ma AND trang_thai=1;
+  END
+  ELSE IF @Loai='GIA_DV'
+   UPDATE dbo.LOAI_DICH_VU SET don_gia_dv=@GiaTri WHERE ma_loai_dv=@Ma AND trang_thai=1;
+  ELSE
+   UPDATE dbo.THAM_SO SET gia_tri_so=@GiaTri WHERE ma_tham_so='TyLeTraTruocToiThieu';
   COMMIT TRANSACTION;
  END TRY
  BEGIN CATCH

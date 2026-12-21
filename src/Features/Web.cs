@@ -258,6 +258,8 @@ static partial class Web
         var name = c.Request.Query["name"].ToString();
         var inStock = c.Request.Query["stock"] == "1";
         var type = c.Request.Query["type"].ToString();
+        var status = c.Request.Query["status"].ToString();
+        if (status is not ("inactive" or "all")) status = "active";
         var from = c.Request.Query["min"].ToString();
         var to = c.Request.Query["max"].ToString();
         var lower = from.Length == 0 ? (decimal?)null : Num(from);
@@ -273,10 +275,19 @@ static partial class Web
             AND (@upper IS NULL OR price.value<=@upper)
             AND (CHARINDEX(@q,p.ten_sp)>0 OR @q=N'' OR CONVERT(varchar(20),p.ma_sp)=@q)
             AND (@code IS NULL OR p.ma_sp=@code) AND (@name=N'' OR CHARINDEX(@name,p.ten_sp)>0)
+            AND (@status IS NULL OR p.trang_thai=@status)
             AND (@stock=0 OR p.so_luong_ton>0) ORDER BY p.ma_sp
             """, ("@q", q), ("@stock", inStock), ("@type",type.Length == 0 ? null : Int(type)),
-            ("@lower",lower),("@upper",upper),("@code",code.Length == 0 ? null : Int(code)),("@name",name));
-        return LookupTabs(true) + $"<form class='the'><h3>Tiêu chí tra cứu</h3>{Input("q", "Tìm chung", q, required: false)}{Input("code", "Mã sản phẩm", code, "number", false)}{Input("name", "Tên sản phẩm", name, required: false, max:100)}{Select("type","Loại sản phẩm",types,type,false)}{Input("min","Giá từ",from,"number",false)}{Input("max","Giá đến",to,"number",false)}<label>Còn tồn<input type='checkbox' name='stock' value='1' {(inStock ? "checked" : "")}></label>{Button("Tìm")} <a class='nut' href='/ui/products'>Xóa bộ lọc</a></form>" +
+            ("@lower",lower),("@upper",upper),("@code",code.Length == 0 ? null : Int(code)),("@name",name),
+            ("@status", status == "all" ? null : status == "active"));
+        var statusFilter = $"""
+            <label>Trạng thái<select name='status'>
+              <option value='active'{(status == "active" ? " selected" : "")}>Đang hoạt động</option>
+              <option value='inactive'{(status == "inactive" ? " selected" : "")}>Ngừng sử dụng</option>
+              <option value='all'{(status == "all" ? " selected" : "")}>Tất cả</option>
+            </select></label>
+            """;
+        return LookupTabs(true) + $"<form class='the'><h3>Tiêu chí tra cứu</h3>{Input("q", "Tìm chung", q, required: false)}{Input("code", "Mã sản phẩm", code, "number", false)}{Input("name", "Tên sản phẩm", name, required: false, max:100)}{Select("type","Loại sản phẩm",types,type,false)}{Input("min","Giá từ",from,"number",false)}{Input("max","Giá đến",to,"number",false)}{statusFilter}<label>Còn tồn<input type='checkbox' name='stock' value='1' {(inStock ? "checked" : "")}></label>{Button("Tìm")} <a class='nut' href='/ui/products'>Xóa bộ lọc</a></form>" +
             $"<div class='tieu-de-the'><h3>Kết quả</h3><span class='gian'></span><span class='phu'>{rows.Count} sản phẩm (tối đa 500)</span></div>" + Grid(rows);
     }
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Antiforgery;
@@ -70,16 +71,40 @@ static partial class Web
                 (isActive ? "checked" : "") + "></label>");
         }
         var cancelEdit = !quick && id != 0 ? $" <a class='nut' href='{CatalogLink(key)}'>Hủy sửa</a>" : "";
-        var form = Form(c,a,Url(screen),fields.ToString() + Button(id == 0 ? "Thêm mới" : "Lưu chỉnh sửa") + cancelEdit);
+        var confirmDeactivate = !quick && id > 0 && row?["trang_thai"] is true;
+        var confirmAttrs = confirmDeactivate
+            ? $"data-confirm-deactivate-title='Xác nhận ngừng sử dụng' data-confirm-deactivate-message='Bạn có chắc muốn ngừng sử dụng {E(row![d.Name])}?' data-confirm-ok='Xác nhận'"
+            : "";
+        var form = Form(c,a,Url(screen),fields.ToString() + Button(id == 0 ? "Thêm mới" : "Lưu chỉnh sửa") + cancelEdit, confirmAttrs);
         var errorHtml = string.IsNullOrEmpty(error) ? "" : $"<p class='bao loi' role='alert'>{E(error)}</p>";
         if (quick) return errorHtml + "<section class='the'><h3>Thông tin đối tác</h3>" + form + "</section>";
-        var list = await db.Read($"SELECT TOP(500) {d.Key} AS [Mã],{d.Name} AS [Tên],trang_thai AS [Đang sử dụng] FROM dbo.{d.Table} ORDER BY {d.Key}");
+        var query = c.Request.Query["q"].ToString();
+        var status = c.Request.Query["status"].ToString();
+        if (status is not ("1" or "0")) status = "";
+        var list = await db.Read($"""
+            SELECT TOP(500) d.{d.Key} AS [Mã],d.{d.Name} AS [Tên],d.trang_thai AS [Đang sử dụng]
+            FROM dbo.{d.Table} d
+            WHERE (@q=N'' OR CHARINDEX(@q,d.{d.Name})>0 OR CONVERT(varchar(20),d.{d.Key})=@q)
+            AND (@status IS NULL OR d.trang_thai=@status) ORDER BY d.{d.Key}
+            """, ("@q",query), ("@status", status.Length == 0 ? null : status == "1"));
+        var filters = $"""
+            <form method='get' action='/ui/catalog' class='the'>
+              {Hidden("kind",key)}{Input("q","Tìm theo tên hoặc mã",query,required:false)}
+              <label>Trạng thái<select name='status'>
+                <option value=''{(status == "" ? " selected" : "")}>Tất cả</option>
+                <option value='1'{(status == "1" ? " selected" : "")}>Đang sử dụng</option>
+                <option value='0'{(status == "0" ? " selected" : "")}>Ngừng sử dụng</option>
+              </select></label>
+              {Button("Tìm")}
+            </form>
+            """;
         var tabs = "<nav class='the-tab' aria-label='Loại danh mục'>" +
             string.Concat(Categories.Select(x => $"<a class='{(x.Key == key ? "dang-mo" : "")}' href='{CatalogLink(x.Key)}'>{E(x.Value.Title)}</a>")) + "</nav>";
         return tabs + errorHtml +
             $"<section class='the'><h3>{(id == 0 ? "Thêm mới" : $"Chỉnh sửa #{id}")} · {E(d.Title)}</h3>" + form + "</section>" +
             $"<div class='tieu-de-the'><h3>Danh sách {E(d.Title.ToLowerInvariant())}</h3><span class='gian'></span><span class='phu'>{list.Count} mục (tối đa 500)</span></div>" +
-            Grid(list,r=>$"<a class='lien-ket' href='{CatalogLink(key)}&amp;id={E(r["Mã"])}'>Sửa</a>");
+            filters + Grid(list,r=>$"<a class='lien-ket' href='{CatalogLink(key)}&amp;id={E(r["Mã"])}'>Sửa</a>") +
+            (confirmDeactivate ? ConfirmDialog : "");
     }
 
     static async Task<string> SaveCatalog(Db db, int actor, string screen, IFormCollection f)
@@ -144,6 +169,18 @@ static partial class Web
 
     static Task<List<Row>> Groups(Db db) => db.Read("SELECT ma_nhom AS Id,ten_nhom AS Ten FROM dbo.NHOM_NGUOI_DUNG ORDER BY ten_nhom");
 
+    const string ConfirmDialog = """
+        <dialog id='confirm-dialog' aria-labelledby='confirm-title' aria-describedby='confirm-message'>
+          <h3 id='confirm-title' data-confirm-heading>Xác nhận</h3>
+          <p id='confirm-message' data-confirm-body></p>
+          <div class='thanh-nut'>
+            <span class='gian'></span>
+            <button type='button' class='nut' data-confirm-cancel>Hủy</button>
+            <button type='button' class='nut chinh' data-confirm-accept>Xác nhận</button>
+          </div>
+        </dialog>
+        """;
+
     static async Task<string> Accounts(HttpContext c, Db db, IAntiforgery a,
         IFormCollection? submitted = null, string? error = null)
     {
@@ -179,21 +216,10 @@ static partial class Web
                 Button(locking ? "Khóa" : "Mở khóa", locking ? "nut canh-bao" : "nut"),
                 attrs);
         }
-        const string confirmDialog = """
-            <dialog id='confirm-dialog' aria-labelledby='confirm-title' aria-describedby='confirm-message'>
-              <h3 id='confirm-title' data-confirm-heading>Xác nhận</h3>
-              <p id='confirm-message' data-confirm-body></p>
-              <div class='thanh-nut'>
-                <span class='gian'></span>
-                <button type='button' class='nut' data-confirm-cancel>Hủy</button>
-                <button type='button' class='nut chinh' data-confirm-accept>Xác nhận</button>
-              </div>
-            </dialog>
-            """;
         var errorHtml = string.IsNullOrEmpty(error) ? "" : $"<p class='bao loi' role='alert'>{E(error)}</p>";
         return errorHtml + $"<form>{Input("q","Tìm tài khoản",query,required:false)}{Button("Tìm")}</form>" +
             Grid(accounts, r => "<details><summary>Sửa / đặt lại mật khẩu</summary>" + Edit(r) + "</details>" + LockForm(r)) +
-            "<section class='the'><h3>Thêm tài khoản</h3>" + Edit(null) + "</section>" + confirmDialog;
+            "<section class='the'><h3>Thêm tài khoản</h3>" + Edit(null) + "</section>" + ConfirmDialog;
     }
 
     const string AdminWrite = """
@@ -270,20 +296,28 @@ static partial class Web
     static async Task<string> Rules(HttpContext c, Db db, IAntiforgery a, string? error = null)
     {
         var types=await db.Read("""
-            SELECT l.ma_loai AS Id,CONCAT(l.ten_loai,N' · ',l.ty_le_loi_nhuan,N'% · ',d.ten_dvt) AS Ten
+            SELECT l.ma_loai AS Id,CONCAT(l.ten_loai,N' · ',l.ty_le_loi_nhuan,N'% · ',d.ten_dvt) AS Ten,
+            l.ty_le_loi_nhuan AS ProfitRate,l.ma_dvt AS UnitId
             FROM dbo.LOAI_SAN_PHAM l JOIN dbo.DON_VI_TINH d ON d.ma_dvt=l.ma_dvt WHERE l.trang_thai=1 ORDER BY l.ten_loai
             """);
-        var services=await db.Read("SELECT ma_loai_dv AS Id,CONCAT(ten_loai_dv,N' · ',don_gia_dv,N' đ') AS Ten FROM dbo.LOAI_DICH_VU WHERE trang_thai=1 ORDER BY ten_loai_dv");
+        var services=await db.Read("SELECT ma_loai_dv AS Id,CONCAT(ten_loai_dv,N' · ',don_gia_dv,N' đ') AS Ten,don_gia_dv AS Price FROM dbo.LOAI_DICH_VU WHERE trang_thai=1 ORDER BY ten_loai_dv");
         var units=await Choices(db,Categories["unit"]);
         var deposit=await db.Run("SELECT gia_tri_so FROM dbo.THAM_SO WHERE ma_tham_so='TyLeTraTruocToiThieu'");
-        string Rule(string key,string title,string fields) =>
-            $"<fieldset class='the'><legend>{E(title)}</legend>{Form(c,a,Url("rules"),Hidden("kind",key)+fields+Button("Lưu quy định"))}</fieldset>";
+        string Rule(string key,string title,object? expected,string fields) =>
+            $"<fieldset class='the'><legend>{E(title)}</legend>{Form(c,a,Url("rules"),Hidden("kind",key)+Hidden("expected",Convert.ToString(expected,CultureInfo.InvariantCulture))+fields+Button("Lưu quy định"))}</fieldset>";
+        string RuleWithTarget(string key,string title,string label,List<Row> targets,string valueColumn,string fields)
+        {
+            var options = string.Concat(targets.Select(row =>
+                $"<option value='{E(row["Id"])}' data-current='{E(Convert.ToString(row[valueColumn],CultureInfo.InvariantCulture))}'>{E(row["Ten"])}</option>"));
+            return Rule(key,title,null,
+                $"<label>{E(label)}<select name='id' required><option value=''>Chọn...</option>{options}</select></label>" + fields);
+        }
         var errorHtml = string.IsNullOrEmpty(error) ? "" : $"<p class='bao loi' role='alert'>{E(error)}</p>";
         return errorHtml + "<p>Giá trị mới áp dụng cho giao dịch tiếp theo. Đơn giá đã ghi trên chứng từ được giữ nguyên.</p>"+
-            Rule("LOI_NHUAN","Tỷ lệ lợi nhuận",Select("id","Loại sản phẩm",types)+Input("value","Tỷ lệ mới (%)",type:"number",step:"0.01"))+
-            Rule("DON_VI","Đơn vị tính",Select("id","Loại sản phẩm",types)+Select("value","Đơn vị mới",units))+
-            Rule("GIA_DV","Đơn giá dịch vụ",Select("id","Loại dịch vụ",services)+Input("value","Đơn giá mới (đ)",type:"number"))+
-            Rule("TRA_TRUOC","Trả trước tối thiểu",Input("value",$"Tỷ lệ mới (%). Hiện tại {deposit}%",type:"number",step:"0.01"));
+            RuleWithTarget("LOI_NHUAN","Tỷ lệ lợi nhuận","Loại sản phẩm",types,"ProfitRate",Input("value","Tỷ lệ mới (%)",type:"number",step:"0.01"))+
+            RuleWithTarget("DON_VI","Đơn vị tính","Loại sản phẩm",types,"UnitId",Select("value","Đơn vị mới",units))+
+            RuleWithTarget("GIA_DV","Đơn giá dịch vụ","Loại dịch vụ",services,"Price",Input("value","Đơn giá mới (đ)",type:"number"))+
+            Rule("TRA_TRUOC","Trả trước tối thiểu",deposit,Input("value",$"Tỷ lệ mới (%). Hiện tại {deposit}%",type:"number",step:"0.01"));
     }
 
     static async Task<string> SaveRule(Db db,int actor,IFormCollection f)
@@ -297,8 +331,53 @@ static partial class Web
             "TRA_TRUOC" => Num(f["value"],2,max:100),
             _ => throw new InvalidDataException("Quy định không hợp lệ.")
         };
-        await db.Run("EXEC dbo.usp_DoiQuyDinh @actor,@kind,@id,@value",("@actor",actor),("@kind",kind),
-            ("@id",kind == "TRA_TRUOC" ? null : Int(f["id"])),("@value",number));
+        var expected = f["expected"].ToString();
+        decimal? previous = expected.Length == 0 ? null : kind == "DON_VI" ? Int(expected) : Num(expected,2);
+        await db.Run("""
+            IF EXISTS (SELECT 1 FROM sys.parameters WHERE object_id=OBJECT_ID(N'dbo.usp_DoiQuyDinh') AND name=N'@GiaTriCu')
+                EXEC dbo.usp_DoiQuyDinh @actor,@kind,@id,@value,@expected;
+            ELSE
+            BEGIN
+                SET XACT_ABORT ON;
+                IF dbo.fn_CoQuyen(@actor,11)=0 THROW 51001,N'Không có quyền UC10.',1;
+                BEGIN TRY
+                    BEGIN TRANSACTION;
+                    DECLARE @HienHanh decimal(20,2), @DonViMoi int;
+                    IF @kind='LOI_NHUAN'
+                        SELECT @HienHanh=ty_le_loi_nhuan FROM dbo.LOAI_SAN_PHAM WITH (UPDLOCK,HOLDLOCK)
+                        WHERE ma_loai=@id AND trang_thai=1;
+                    ELSE IF @kind='DON_VI'
+                    BEGIN
+                        -- Match the procedure's lock order when changing a unit.
+                        SELECT @DonViMoi=ma_dvt FROM dbo.DON_VI_TINH WITH (UPDLOCK,HOLDLOCK)
+                        WHERE ma_dvt=@value AND trang_thai=1;
+                        SELECT @HienHanh=ma_dvt FROM dbo.LOAI_SAN_PHAM WITH (UPDLOCK,HOLDLOCK)
+                        WHERE ma_loai=@id AND trang_thai=1;
+                    END
+                    ELSE IF @kind='GIA_DV'
+                        SELECT @HienHanh=don_gia_dv FROM dbo.LOAI_DICH_VU WITH (UPDLOCK,HOLDLOCK)
+                        WHERE ma_loai_dv=@id AND trang_thai=1;
+                    ELSE IF @kind='TRA_TRUOC'
+                        SELECT @HienHanh=gia_tri_so FROM dbo.THAM_SO WITH (UPDLOCK,HOLDLOCK)
+                        WHERE ma_tham_so='TyLeTraTruocToiThieu';
+
+                    IF @HienHanh IS NULL THROW 51008,N'Không tìm thấy đối tượng hoạt động/cấu hình.',1;
+                    IF @expected IS NOT NULL AND @HienHanh<>@expected
+                        THROW 51112,N'Quy định đã bị thay đổi bởi thao tác khác. Vui lòng tải lại trang trước khi lưu.',1;
+                    IF @HienHanh=@value
+                        THROW 51111,N'Giá trị mới trùng với giá trị hiện hành, không có thay đổi.',1;
+                    IF @kind='DON_VI' AND @DonViMoi IS NULL THROW 51007,N'Đơn vị mới không hoạt động.',1;
+
+                    EXEC dbo.usp_DoiQuyDinh @actor,@kind,@id,@value;
+                    COMMIT TRANSACTION;
+                END TRY
+                BEGIN CATCH
+                    IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+                    THROW;
+                END CATCH;
+            END;
+            """,("@actor",actor),("@kind",kind),
+            ("@id",kind == "TRA_TRUOC" ? null : Int(f["id"])),("@value",number),("@expected",previous));
         return Url("rules");
     }
 }

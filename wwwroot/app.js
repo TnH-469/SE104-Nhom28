@@ -154,8 +154,8 @@ function updateVoucherPreview() {
 
 let pendingConfirmForm = null;
 
-function openConfirmDialog(form) {
-  const message = form.dataset.confirmMessage || 'Bạn có chắc muốn thực hiện thao tác này?';
+function openConfirmDialog(form, title, message) {
+  message ||= 'Bạn có chắc muốn thực hiện thao tác này?';
   const dialog = document.querySelector('#confirm-dialog');
   if (!dialog || typeof dialog.showModal !== 'function') {
     return typeof window.confirm === 'function' ? window.confirm(message) : false;
@@ -163,7 +163,7 @@ function openConfirmDialog(form) {
   const heading = dialog.querySelector('[data-confirm-heading]');
   const body = dialog.querySelector('[data-confirm-body]');
   const accept = dialog.querySelector('[data-confirm-accept]');
-  if (heading) heading.textContent = form.dataset.confirmTitle || 'Xác nhận';
+  if (heading) heading.textContent = title || 'Xác nhận';
   if (body) body.textContent = message;
   if (accept) accept.textContent = form.dataset.confirmOk || 'Xác nhận';
   pendingConfirmForm = form;
@@ -172,13 +172,13 @@ function openConfirmDialog(form) {
 }
 
 document.addEventListener('submit', (event) => {
-  const form = event.target?.closest?.('form[data-confirm-message]');
-  if (!form || form.dataset.confirmed === '1') return;
-  if (openConfirmDialog(form)) {
-    form.dataset.confirmed = '1';
-    return;
-  }
-  event.preventDefault();
+  const form = event.target?.closest?.('form[data-confirm-message], form[data-confirm-deactivate-message]');
+  if (!form) return;
+  const deactivate = form.hasAttribute('data-confirm-deactivate-message');
+  if (deactivate && !form.querySelector('input[name=active]:not(:checked)')) return;
+  const title = deactivate ? form.dataset.confirmDeactivateTitle : form.dataset.confirmTitle;
+  const message = deactivate ? form.dataset.confirmDeactivateMessage : form.dataset.confirmMessage;
+  if (!openConfirmDialog(form, title, message)) event.preventDefault();
 });
 
 document.addEventListener('click', (event) => {
@@ -197,10 +197,7 @@ document.addEventListener('click', (event) => {
     const dialog = button.closest('dialog');
     pendingConfirmForm = null;
     dialog?.close?.();
-    if (form) {
-      form.dataset.confirmed = '1';
-      if (typeof form.submit === 'function') form.submit();
-    }
+    if (typeof form?.submit === 'function') form.submit();
     return;
   }
   if (button.matches('[data-toggle-password]')) {
@@ -232,5 +229,11 @@ document.addEventListener('DOMContentLoaded', () => {
   updatePartnerDetails();
   updateVoucherPreview();
   document.querySelector('#confirm-dialog')?.addEventListener?.('cancel', () => { pendingConfirmForm = null; });
+  document.querySelectorAll('form[action="/ui/rules"] select[name=id]').forEach(select => {
+    const expected = select.form.querySelector('input[name=expected]');
+    const syncExpected = () => { expected.value = select.selectedOptions[0]?.dataset.current ?? ''; };
+    syncExpected();
+    select.addEventListener('change', syncExpected);
+  });
 });
 window.addEventListener('pageshow', () => { restoreVoucherDraft(); updatePartnerDetails(); });
